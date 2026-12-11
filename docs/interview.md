@@ -1,0 +1,15 @@
+# Technical interview notes
+
+Ackferry is a file-transfer protocol and a replayable way to study UDP link failures. A session carries up to eight independently ordered uploads with bidirectional control. Keeping the socket adapter and virtual link on the same state transitions lets a test reproduce a loss sequence with exact virtual arrival times.
+
+The receiver maintains a cumulative cursor and a 32-position circular buffer for each stream. An arriving frame can occupy only an empty slot inside that cursor's window. It is written when it reaches the cursor, after which the cursor advances and an older duplicate cannot write again. The sender combines per-stream cumulative credit, a selective bitmap and a shared congestion window. Selective acknowledgements retire individual outstanding frames, so another stream can continue even if one cursor is waiting for a retransmission. A round-robin traversal picks the next stream with credit.
+
+The congestion estimator combines smoothed RTT with RTT variance. Retransmitted frames cannot provide their own RTT samples. The sender cuts its window to one after a timeout and excludes frames sent before that loss from subsequent growth. Timer recovery is easier to inspect than speculative loss inference, but a gap can last until the timer fires. Fixed stream windows make memory easy to bound and limit bandwidth on high-delay paths.
+
+Transfer completion is separate from application commit. END frames prove content agreement for each stream. The receiver's finalizer commits before it sends CLOSED, and the receiver answers retrying CLOSE requests during a bounded drain. If every response is lost, the receiver's manifest can exist when the sender gives up. The CLI avoids replacing user files, and the protocol assigns only numeric stream indexes rather than accepting file paths from a peer.
+
+Review exposed two boundary bugs. The file finalizer originally set its published flag after deleting a temporary manifest name. A failure after linking the visible success marker could roll back data a reader had already seen. The link now commits the output and cleanup errors stay separate. The receiver also let the close drain exceed its configured total duration. It now caps the drain at that deadline. A test drops the final confirmation and checks that the receiver exits successfully at the cap.
+
+Verification uses byte-for-byte comparisons against original input and independently computed SHA-256 digests. Deterministic cases lose opening and closing packets, damage stream content expectations, delay and duplicate data, and verify that loss never causes duplicate application writes. Live socket coverage uses loopback. The packet decoder's fuzz contract requires every accepted frame to round-trip to the exact canonical encoding.
+
+At production scale, the next questions would be fairness under competing flows, adaptive path sizing, bidirectional payload streams, authenticated peer identity, and recovery after restart. QUIC is the reference point for many of these needs. Bigger buffers alone would spend more memory without establishing safe congestion behavior.
