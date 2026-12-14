@@ -6,8 +6,7 @@ Ackferry transfers files as independent ordered streams over a single UDP sessio
 
 Use Go 1.25 or later on macOS or Linux. The library and CLI use only the Go standard library.
 
-Download the [v0.1.0 source archive and SHA-256 manifest](https://github.com/cruxaro/ackferry/releases/tag/v0.1.0)
-with access to the private repository. Verify the archive with
+Download the [v0.1.0 source archive and SHA-256 manifest](https://github.com/cruxaro/ackferry/releases/tag/v0.1.0). Verify the archive with
 `shasum -a 256 -c SHA256SUMS` before extracting it. Run the commands below
 from the extracted directory or a source checkout.
 
